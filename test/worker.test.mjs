@@ -85,7 +85,7 @@ test("a body over 8 KiB is rejected, the boundary is exact", async () => {
 });
 
 test("an unknown schema version, or one that is not a number, is rejected", async () => {
-  for (const schema of [3, 0, "1", null, "constructor"]) {
+  for (const schema of [5, 0, "1", null, "constructor"]) {
     const { response, sent } = await post({ ...run, schema });
     assert.equal(response.status, 400, String(schema));
     assert.equal(sent.length, 0);
@@ -96,6 +96,23 @@ test("failures belong to schema 2: a schema 1 body loses them, a wrong type is r
   const v3 = fixtures.find(([name]) => name === "run-3.json")[1];
   assert.equal((await post({ ...v3, schema: 1 })).sent[0].body.properties.failures, undefined);
   assert.equal((await post({ ...v3, failures: { ...v3.failures, input: "1" } })).response.status, 400);
+});
+
+test("plugin_versions belongs to schema 3 and templates to schema 4: an older body loses them, a wrong type is rejected", async () => {
+  const fixture = (file) => fixtures.find(([name]) => name === file)[1];
+  const [doctor, runV4] = [fixture("doctor-3.json"), fixture("run-5.json")];
+  assert.equal(doctor.schema, 4);
+  assert.equal(runV4.schema, 4);
+  for (const [payload, key] of [[runV4, "plugin_versions"], [doctor, "plugin_versions"], [runV4, "templates"], [runV4, "template_calls"]]) {
+    assert.ok(payload[key] !== undefined, key);
+  }
+  for (const [payload, schema, lost] of [[runV4, 3, ["templates", "template_calls"]], [runV4, 2, ["plugin_versions", "templates", "template_calls"]], [doctor, 2, ["plugin_versions"]]]) {
+    const properties = (await post({ ...payload, schema })).sent[0].body.properties;
+    for (const key of lost) assert.equal(properties[key], undefined, `${payload.command} schema ${schema} ${key}`);
+  }
+  assert.equal((await post({ ...runV4, templates: "1" })).response.status, 400);
+  assert.equal((await post({ ...runV4, plugin_versions: { api: { version: "0.2.0", abi: "4" } } })).response.status, 400);
+  assert.equal((await post({ ...doctor, plugin_versions: { "a b": { version: "0.2.0", abi: 4 } } })).response.status, 400);
 });
 
 test("malformed bodies, wrong types and unknown enum values are rejected", async () => {

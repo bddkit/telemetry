@@ -1,0 +1,31 @@
+{
+ "schema": 3,
+ "bddkit": "0.7.1",
+ "os": "linux",
+ "arch": "x86_64",
+ "ci": null,
+ "command": "doctor",
+ "exit": 0,
+ "stage": null,
+ "duration_ms": 355,
+ "privacy": {
+  "reveal": false,
+  "custom_words": false,
+  "custom_fields": false
+ },
+ "resources": {
+  "plugins": {},
+  "plugins_other": 0
+ },
+ "plugin_versions": {
+  "api": {
+   "version": "0.2.0",
+   "abi": 4
+  }
+ },
+ "doctor": {
+  "live": false,
+  "failed": 0,
+  "stages_failed": []
+ }
+}
